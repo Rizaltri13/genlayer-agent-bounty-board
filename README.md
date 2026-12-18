@@ -78,8 +78,14 @@ Settlement accounting verified by contract reads after the run:
 `board_size = 4`; statuses PAID / REFUNDED / OPEN / REFUNDED;
 `claimable_of(worker) = 0` and `claimable_of(poster) = 0` after both
 withdrawals (each withdrawal emitted its transfer message for the exact
-escrow amount). Bounty #3 remains OPEN with its escrow locked, ready for
-a real worker.
+escrow amount — 0.001 GEN to the worker, 0.002 GEN to the poster —
+visible in the finalized withdraw transactions' messages). Bounty #3
+remains OPEN with its escrow locked, ready for a real worker. Note:
+StudioNet executes contract transfer messages as a separate network
+step after finalization; at the time of writing the contract balance
+still shows the escrowed 0.004 GEN pending that execution (the same
+state as MilestoneEscrow's earlier finalized withdraw), while the
+board's settlement accounting above is final.
 
 ### Reproduce
 
