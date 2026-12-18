@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentBountyBoard — validator-settled bounties on GenLayer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141b31;--panel2:#1a2340;--text:#eef2ff;--muted:#aab4d6;--line:#2b3763;--green:#42d392;--red:#ff7b7b;--amber:#ffc857;--blue:#7aa7ff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(circle at top left,#1d2a5f 0,#0b1020 42rem);color:var(--text)}
+.wrap{max-width:1120px;margin:auto;padding:28px 18px 48px}.hero{padding:28px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(135deg,rgba(122,167,255,.16),rgba(66,211,146,.08))}
+.eyebrow{color:var(--green);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:12px}h1{font-size:clamp(32px,5vw,54px);line-height:1.02;margin:10px 0}.lead{color:var(--muted);font-size:17px;max-width:780px;line-height:1.6}
+.notice{margin-top:16px;padding:12px 14px;border:1px solid var(--line);background:rgba(20,27,49,.8);border-radius:14px;font-size:14px;color:var(--muted)}
+.notice b{color:var(--text)}a{color:var(--blue)}code{color:#b7ffda;word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:20px}.card{background:rgba(20,27,49,.92);border:1px solid var(--line);border-radius:20px;padding:18px}.card h2{margin:8px 0 10px;font-size:20px}.meta{color:var(--muted);font-size:14px;line-height:1.55}.meta b{color:var(--text)}
+.badge{display:inline-block;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:900;letter-spacing:.06em}.paid{background:rgba(66,211,146,.16);color:var(--green);border:1px solid rgba(66,211,146,.45)}.refunded{background:rgba(255,123,123,.14);color:var(--red);border:1px solid rgba(255,123,123,.45)}.open{background:rgba(255,200,87,.14);color:var(--amber);border:1px solid rgba(255,200,87,.45)}.claimed{background:rgba(122,167,255,.14);color:var(--blue);border:1px solid rgba(122,167,255,.45)}
+.panel{margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.step{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px}.step b{display:block;margin-bottom:6px}.small{font-size:13px;color:var(--muted)}
+.tx{font-size:12px}.tx a{display:inline-block;margin:2px 6px 2px 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">GenLayer StudioNet · Intelligent Contract</div>
+<h1>AgentBountyBoard</h1>
+<p class="lead">Agent work needs a judge neither side controls. A poster locks GEN in escrow with public acceptance criteria. A worker submits a public evidence URL. GenLayer validators fetch the evidence themselves and settle the escrow: met pays the worker, not-met refunds the poster. The worker sends evidence — never a verdict.</p>
+<div class="notice" id="statusLine">Loading board…</div>
+<div class="notice">Contract: <code id="contractAddr"></code><br>
+<a id="explorerLink" target="_blank" rel="noopener">Open in GenLayer Explorer</a> ·
+<a href="https://github.com/Rizaltri13/genlayer-agent-bounty-board" target="_blank" rel="noopener">GitHub repository</a> ·
+<a href="agent_bounty_board.py">Contract source</a> ·
+<a href="demo.py">Reproduce the demo</a></div>
+</section>
+<section class="grid" id="board" aria-label="Bounties"></section>
+<section class="panel">
+<h2>How settlement works</h2>
+<div class="steps">
+<div class="step"><b>1 · Post</b><span class="small">Escrow locks together with measurable criteria, published before work begins.</span></div>
+<div class="step"><b>2 · Submit</b><span class="small">A worker (never the poster) submits a public HTTPS evidence URL.</span></div>
+<div class="step"><b>3 · Verify</b><span class="small">Validators fetch the evidence and judge a strict boolean: met or not met. Malformed verdicts fail closed.</span></div>
+<div class="step"><b>4 · Withdraw</b><span class="small">PAID credits the worker; REFUNDED credits the poster. Unclaimed bounties can be cancelled for a full refund.</span></div>
+</div>
+<p class="small">Demo proof on this board: bounties #1 and #2 share identical criteria — complete evidence settled PAID, incomplete evidence settled REFUNDED. A poster self-claim on bounty #3 was rejected on-chain (<code>poster cannot claim own bounty</code>), and bounty #4 shows the cancel/refund path. All transactions are FINALIZED on StudioNet.</p>
+</section>
+</main>
+<script>
+const CONTRACT = "0x958a52A2371f3DEe55e934d8A0C828670367e89B";
+const SNAPSHOT = {"contract": "0x958a52A2371f3DEe55e934d8A0C828670367e89B", "poster": "0xc42513E656C437e56fc3076B4E87C33A60162C19", "worker": "0x6369C565FFb81bE0c260ABe06C393Bcd52D8100B", "snapshot_utc": "2026-12-18T14:00:34.318112+00:00", "bounties": [{"amount": 1000000000000000, "criteria": "The evidence page must state the project name AgentBountyBoard, list the three statuses OPEN, PAID, and REFUNDED, and include a public repository URL.", "evidence_url": "https://raw.githubusercontent.com/Rizaltri13/genlayer-agent-bounty-board/main/evidence-a.html", "id": 1, "poster": "0xc42513E656C437e56fc3076B4E87C33A60162C19", "status": "PAID", "verdict_reason": "The evidence page contains the project name AgentBountyBoard, lists the statuses OPEN, PAID, and REFUNDED, and provides a public repository URL.", "worker": "0x6369C565FFb81bE0c260ABe06C393Bcd52D8100B"}, {"amount": 1000000000000000, "criteria": "The evidence page must state the project name AgentBountyBoard, list the three statuses OPEN, PAID, and REFUNDED, and include a public repository URL.", "evidence_url": "https://raw.githubusercontent.com/Rizaltri13/genlayer-agent-bounty-board/main/evidence-b.html", "id": 2, "poster": "0xc42513E656C437e56fc3076B4E87C33A60162C19", "status": "REFUNDED", "verdict_reason": "The page names AgentBountyBoard, but it does not list the three statuses OPEN, PAID, and REFUNDED, and it includes no public repository URL.", "worker": "0x6369C565FFb81bE0c260ABe06C393Bcd52D8100B"}, {"amount": 1000000000000000, "criteria": "Publish a one-page GenLayer glossary with at least five terms and one public source link for each term.", "evidence_url": "", "id": 3, "poster": "0xc42513E656C437e56fc3076B4E87C33A60162C19", "status": "OPEN", "verdict_reason": "", "worker": "0x0000000000000000000000000000000000000000"}, {"amount": 1000000000000000, "criteria": "Write a short summary of GenLayer validator judging for agent work, at least three sentences, on a public page.", "evidence_url": "", "id": 4, "poster": "0xc42513E656C437e56fc3076B4E87C33A60162C19", "status": "REFUNDED", "verdict_reason": "Cancelled by poster before any submission.", "worker": "0x0000000000000000000000000000000000000000"}], "txs": {"deploy_failed_attempt": "0xeeb5f2b80d9b6f808eb3421e54787d976590612999f4fc76764c63f7c607ac9e", "deploy": "0xcafa71f2ee63f1e34a2d04853b229fb0d46079c9a609d877b9de98c5d8c87312", "post_bounty_1_paid": "0x68fcd229b1884efd07af94953864a3546c2d9220ab9f17a898d36de0781c95b2", "post_bounty_2_refunded": "0x8b19205fc463e0f97ad81a722cdcef3133b04965dd50b63aaf3e9546ec18c732", "post_bounty_3_open": "0xc513362b8be553bef1dfc2df289158856e93c79a0795cae4944d0319505a4de9", "post_bounty_4_cancel": "0xcbd143f95e309d23ff3fc869c1fc5390219e9c39a62d6f1304637a1431ea1e53", "poster_self_claim_attempt": "0xf1f378ac821a1786bb27b713675adf0df0f0174db3d05165bbe86e7628a36dff", "worker_submit_1": "0xcb01a0401c41d29f480a44cd412b420e4e756d2c66859db2f3d5dfcca58ae709", "worker_submit_2": "0x276fa1a45e8562c878c29c866df6aeed38a507258e0aed354ea1846b24d72575", "verify_1": "0x718aabbb68505307dd85712a78f36c5e5d689e621421c38f8175cfada751b020", "verify_2": "0xc6013dc3f6b4bd87a6385a6e8a3e05df18a0000c8803a91b245591e88bd0ffc9", "cancel_4": "0x967eef1d6496b027c8155b8b18f4a3ed1764309a2078a592ad42421158f07c2b", "worker_withdraw": "0x68e197cb14f2f4580a0ea5bc4d04d0c7d178d0bcd66837d230e90c9a4d0f44e3", "poster_withdraw": "0x3c335d10457d9dd045f3e9716b04e99453a21399554f6e2620c22b495b2898db"}, "self_claim_error": "AssertionError: poster cannot claim own bounty"};
+const TXS = SNAPSHOT.txs || {};
+const TX_BY_BOUNTY = {
+ 1: [["post",TXS.post_bounty_1_paid],["submit",TXS.worker_submit_1],["verify → PAID",TXS.verify_1],["worker withdraw",TXS.worker_withdraw]],
+ 2: [["post",TXS.post_bounty_2_refunded],["submit",TXS.worker_submit_2],["verify → REFUNDED",TXS.verify_2],["poster withdraw",TXS.poster_withdraw]],
+ 3: [["post",TXS.post_bounty_3_open],["poster self-claim (rejected)",TXS.poster_self_claim_attempt]],
+ 4: [["post",TXS.post_bounty_4_cancel],["cancel → REFUNDED",TXS.cancel_4]]
+};
+function short(a){return a && a.length>14 ? a.slice(0,8)+"…"+a.slice(-6) : a;}
+function gen(wei){try{return (Number(BigInt(wei))/1e18).toString();}catch(e){return String(wei);}}
+function norm(o){ if(o instanceof Map){ const r={}; for(const [k,v] of o) r[k]=norm(v); return r;} if(typeof o==="bigint") return o.toString(); return o; }
+function render(bounties, live){
+ const board=document.getElementById("board"); board.innerHTML="";
+ for(const raw of bounties){
+  const b=norm(raw);
+  const card=document.createElement("article"); card.className="card";
+  const st=String(b.status||"NONE");
+  const txs=(TX_BY_BOUNTY[b.id]||[]).filter(x=>x[1]).map(x=>`<a target="_blank" rel="noopener" href="https://explorer-studio.genlayer.com/tx/${x[1]}">${x[0]}</a>`).join("");
+  card.innerHTML=`<span class="badge ${st.toLowerCase()}">${st}</span>
+   <h2>Bounty #${b.id}</h2>
+   <p class="meta"><b>Escrow:</b> ${gen(b.amount)} GEN<br><b>Poster:</b> <code>${short(b.poster)}</code><br><b>Worker:</b> <code>${short(b.worker)}</code></p>
+   <p class="meta"><b>Criteria:</b> ${b.criteria||""}</p>
+   ${b.evidence_url?`<p class="meta"><b>Evidence:</b> <a target="_blank" rel="noopener" href="${b.evidence_url}">${b.evidence_url.split("/").pop()}</a></p>`:""}
+   ${b.verdict_reason?`<p class="meta"><b>Validator verdict:</b> ${b.verdict_reason}</p>`:""}
+   ${txs?`<p class="tx"><b>Transactions:</b><br>${txs}</p>`:""}`;
+  board.appendChild(card);
+ }
+ document.getElementById("statusLine").innerHTML = live
+   ? "<b>Live:</b> board state read from the StudioNet contract in your browser (board_size + get_bounty)."
+   : `<b>Snapshot:</b> board state read from the live contract at ${SNAPSHOT.snapshot_utc} UTC. Live browser read was unavailable here — verify current state in the Explorer.`;
+}
+document.getElementById("contractAddr").textContent = CONTRACT;
+document.getElementById("explorerLink").href = "https://explorer-studio.genlayer.com/address/"+CONTRACT;
+render(SNAPSHOT.bounties, false);
+(async()=>{
+ try{
+  const { createClient } = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.2.1/+esm");
+  const { studionet } = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.2.1/chains/+esm");
+  const client = createClient({ chain: studionet });
+  const size = Number(await client.readContract({ address: CONTRACT, functionName: "board_size", args: [] }));
+  const list=[];
+  for(let i=1;i<=size;i++){ list.push(await client.readContract({ address: CONTRACT, functionName: "get_bounty", args: [i] })); }
+  if(list.length) render(list, true);
+ }catch(e){ /* snapshot already rendered */ }
+})();
+</script>
+</body>
+</html>

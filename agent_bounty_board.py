@@ -35,15 +35,10 @@ class AgentBountyBoard(gl.Contract):
     claimable: TreeMap[Address, u256]
 
     def __init__(self):
+        # TreeMap storage fields are initialized by the GenVM storage
+        # layout; assigning fresh TreeMap() instances here breaks the
+        # per-field type descriptors when several map types coexist.
         self.next_id = u256(1)
-        self.poster = TreeMap()
-        self.criteria = TreeMap()
-        self.amount = TreeMap()
-        self.status = TreeMap()
-        self.worker = TreeMap()
-        self.evidence_url = TreeMap()
-        self.verdict_reason = TreeMap()
-        self.claimable = TreeMap()
 
     @gl.public.write.payable
     def post_bounty(self, criteria: str) -> int:
